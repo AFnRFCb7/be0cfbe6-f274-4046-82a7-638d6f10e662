@@ -1,0 +1,44 @@
+{
+  "nodes": {
+    "root": {
+      "inputs": {
+        "write-lazy-shell-application": "write-lazy-shell-application"
+      }
+    },
+    "sequential": {
+      "locked": {
+        "lastModified": 1796761654,
+        "narHash": "sha256-Kcwl+b+4ER+LEOGhK2e6ugB1fPx5jv2ChhWz++fNt2k=",
+        "owner": "AFnRFCb7",
+        "repo": "404a4e0b-3126-4dcc-a59b-5590bc5917f6",
+        "rev": "9ef5ddc8668641eba78e526b4854d9e0478dee65",
+        "type": "github"
+      },
+      "original": {
+        "owner": "AFnRFCb7",
+        "repo": "404a4e0b-3126-4dcc-a59b-5590bc5917f6",
+        "type": "github"
+      }
+    },
+    "write-lazy-shell-application": {
+      "inputs": {
+        "sequential": "sequential"
+      },
+      "locked": {
+        "lastModified": 1796832016,
+        "narHash": "sha256-VS3DvUFrQ/EK0R7O4oR/JDvWF0O79oorST3ABmcaBnM=",
+        "owner": "AFnRFCb7",
+        "repo": "75785aa4-b09d-4224-92b3-f4ac9616efa2",
+        "rev": "035a6c4d7791cb7e1f3553e41349acbdefe07b30",
+        "type": "github"
+      },
+      "original": {
+        "owner": "AFnRFCb7",
+        "repo": "75785aa4-b09d-4224-92b3-f4ac9616efa2",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
