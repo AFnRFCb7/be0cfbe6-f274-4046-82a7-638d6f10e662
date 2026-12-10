@@ -89,17 +89,47 @@
                                                                     { arguments = [ ] ; exports = { } ; standard-input = null ; }
                                                                     { status = status ; standard-output = "" ; }
                                                                     {
-                                                                        runtime-inputs = { pkgs , ... } : [ pkgs.diffutils ] ;
+                                                                        runtime-inputs =
+                                                                            { pkgs , ... } :
+                                                                                [
+                                                                                    pkgs.coreutils
+                                                                                    pkgs.git
+                                                                                    pkgs.gnused
+                                                                                    (
+                                                                                        pkgs.writeShellApplication
+                                                                                            {
+                                                                                                name = "diff" ;
+                                                                                                runtimeInputs = [ pkgs.diffutils ] ;
+                                                                                                text =
+                                                                                                builtins.concatStringsSep
+                                                                                                    "\n"
+                                                                                                    (
+                                                                                                        builtins.concatLists
+                                                                                                            [
+                                                                                                                ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames expected ) )
+                                                                                                                ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames observed ) )
+                                                                                                            ]
+                                                                                                    ) ;
+                                                                                            }
+                                                                                    )
+                                                                                ] ;
                                                                         text =
-                                                                            builtins.concatStringsSep
-                                                                                "\n"
-                                                                                (
-                                                                                    builtins.concatLists
-                                                                                        [
-                                                                                            ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames expected ) )
-                                                                                            ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames observed ) )
-                                                                                        ]
-                                                                                ) ;
+                                                                            ''
+                                                                                cat ${ observed.commit-error } > ${ observed.commit-error }.redacted
+                                                                                COMMIT_HASH="$( git -C ${ source } rev-parse --short HEAD )"
+                                                                                sed "s#$COMMIT_HASH#6968338867292686#" "${ observed.commit-output }" > ${ observed.commit-output }.redacted
+                                                                                cat ${ observed.commit-output } > ${ observed.commit-output }.redacted
+                                                                                cat ${ observed.config-email-error } > ${ observed.config-email-error }.redacted
+                                                                                cat ${ observed.config-email-output } > ${ observed.config-email-output }.redacted
+                                                                                cat ${ observed.config-name-error } > ${ observed.config-name-error }.redacted
+                                                                                cat ${ observed.config-name-output } > ${ observed.config-name-output }.redacted
+                                                                                cat ${ observed.source-error } > ${ observed.source-error }.redacted
+                                                                                cat ${ observed.source-output } > ${ observed.source-output }.redacted
+                                                                                cat ${ observed.switch-error } > ${ observed.switch-error }.redacted
+                                                                                cat ${ observed.switch-output } > ${ observed.switch-output }.redacted
+                                                                                cat ${ observed.status-error } > ${ observed.status-error }.redacted
+                                                                                diff
+                                                                            '' ;
                                                                     }
                                                                     {
                                                                         runtime-inputs = { pkgs , ... } : [ pkgs.coreutils pkgs.git ] ;
