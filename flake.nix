@@ -26,6 +26,7 @@
                                                                         [
                                                                             { name = "standard-error" ; value = { source = "2" ; type = "pipe" ; } ; }
                                                                             { name = "top" ; value = { source = top ; type = "read-write-bind-directory" ; } ; }
+                                                                            { name = "trash" ; value = { source = null ; type = "temporary-file" ; } ; }
                                                                         ]
                                                                     ]
                                                             ) ;
@@ -46,7 +47,7 @@
                                                             git switch --orphan "${ target }" >> /mounts/channels/switch-output 2>> /mounts/channels/switch-error
                                                             git config user.email "${ email }" >> /mounts/channels/config-email-output 2>> /mounts/channels/config-email-error
                                                             git config user.name "${ name }" >> /mounts/channels/config-name-output 2>> /mounts/channels/config-name-error
-                                                            git commit -m "" --allow-empty --allow-empty-message >> /mounts/channels/commit-output 2>> /mounts/channels/commit-error
+                                                            git commit -m "" --allow-empty --allow-empty-message >> /mounts/trash 2>> /mounts/channels/commit-error
                                                         '' ;
                                                 } ;
                                         in
@@ -95,7 +96,7 @@
                                                                                 (
                                                                                     builtins.concatLists
                                                                                         [
-                                                                                            # ( builtins.map ( name : ''diff --unified=3 ${ builtins.getAttr name expected } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames expected ) )
+                                                                                            ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected-${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames expected ) )
                                                                                             # ( builtins.map ( name : ''diff --unified=3 ${ builtins.getAttr name expected } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames observed ) )
                                                                                         ]
                                                                                 ) ;
@@ -152,7 +153,10 @@
                                                                     config-name-output = "" ;
                                                                     source-error = "" ;
                                                                     source-output = "" ;
-                                                                    switch-error = "" ;
+                                                                    switch-error =
+                                                                        ''
+                                                                            Switched to a new branch 'main'
+                                                                        '' ;
                                                                     switch-output = "" ;
                                                                     status-error = "" ;
                                                                 } ;
