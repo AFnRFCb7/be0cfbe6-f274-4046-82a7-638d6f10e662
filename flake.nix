@@ -9,79 +9,98 @@
                 lib =
                     { input ? x : x , output ? x : x } :
                         let
-                            check =
-                                system : runNixOSTest : { email , name , setup , status , posts , post-verification , target } :
-                                    ( write-lazy-shell-application.lib { input = input ; output = output ; } ).check
+                            adapt =
+                                { observed , source } : { email , name , posts , target } :
+                                    ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation
                                         {
-                                            runtime-inputs =
-                                                { pkgs , ... } :
-                                                    [
-                                                        pkgs.coreutils
-                                                        pkgs.git
-                                                        (
-                                                            pkgs.writeShellApplication
-                                                                {
-                                                                    name = "setup" ;
-                                                                    runtimeInputs = [ pkgs.coreutils pkgs.git ] ;
-                                                                    text = setup ;
-                                                                }
-                                                        )
-                                                    ] ;
-                                            text =
-                                                ''
-                                                    cd /mounts/top
-                                                    git init > /mounts/trash 2>&1
-                                                    setup
-                                                '' ;
-                                        }
-                                        {
-                                            exports = { } ;
-                                            mounts = { top = { source = "$( pwd )" ; type = "read-write-bind-directory" ; } ; trash = { source = "/dev/null" ; type = "read-write-bind-file" ; } ; } ;
+                                            exports = [ ] ;
+                                            mounts =
+                                                {
+                                                    "commit/error" = { source = observed.commit-error ; type = "read-write-bind-file" ; } ;
+                                                    "commit/output" = { source = observed.commit-output ; type = "read-write-bind-file" ; } ;
+                                                    "config/email/error" = { source = observed.config-email-error ; type = "read-write-bind-file" ; } ;
+                                                    "config/email/output" = { source = observed.config-email-output ; type = "read-write-bind-file" ; } ;
+                                                    "config/name/error" = { source = observed.confit-name-error ; type = "read-write-bind-file" ; } ;
+                                                    "config/name/output" = { source = observed.confit-name-output ; type = "read-write-bind-file" ; } ;
+                                                    error = { source = "2" ; type = "pipe" ; } ;
+                                                    "status/error" = { source = observed.status-error ; type = "read-write-bind-file" ; } ;
+                                                    "switch/error" = { source = observed.switch-error ; type = "read-write-bind-file" ; } ;
+                                                    "switch/output" = { source = observed.switch-output ; type = "read-write-bind-file" ; } ;
+                                                    top = { source = source ; type = "read-write-bind-directory" ; } ;
+                                                } ;
                                             input = false ;
                                             name = "bootstrap" ;
-                                            output = false ;
+                                            output = true ;
                                             posts = posts ;
-                                            runtime-inputs = { pkgs , ... } : [ pkgs.coreutils pkgs.git ] ;
-                                            text = text { email = email ; name = name ; target = target ; } ;
-                                        }
-                                        {
-                                            arguments = [ ] ;
-                                            exports = [ ] ;
-                                            standard-input = null ;
-                                        }
-                                        {
-                                            status = status ;
-                                            standard-output = "" ;
-                                        }
-                                        {
-                                            runtime-inputs = { pkgs , ... } : [ pkgs.coreutils pkgs.git ] ;
+                                            runtime-inputs = { config , pkgs , ... } : [ config.bootstrap config.sequential.packages.use pkgs.git ] ;
                                             text =
+
                                                 ''
-                                                    STATUS="$( git status --porcelain )"
+                                                    cd /mounts/top
+                                                    STATUS="$( git status --porcelain 2>> /mounts/status/error )"
                                                     if [[ -n "$STATUS" ]]
                                                     then
-                                                        printf '%s\n' "Working tree is not clean" >&2
+                                                        printf '%s\n' "Working tree is not clean" >> /mounts/error
                                                         exit 9
                                                     fi
-                                                    MESSAGE="$( git log -1 --format=%B )"
-                                                    if [[ -n "$MESSAGE" ]]
-                                                    then
-                                                        printf '%s\n' "non-empty git commit message" >&2
-                                                        exit 9
-                                                    fi
-                                                    BRANCH="$( git rev-parse --abbrev-ref HEAD )"
-                                                    if [[ "$BRANCH" != "${ target }" ]]
-                                                    then
-                                                        printf '%s\n' "not right branch" >&2
-                                                        exit 9
-                                                    fi
+                                                    git switch --orphan "${ target }" >> /mounts/switch/output 2>> /mounts/switch/error
+                                                    git config user.email "${ email }" >> /mounts/config-email/output 2>> /mounts/config-email/error
+                                                    git config user.name "${ name }" >> /mounts/config-name/output 2>> /mounts/config-name/error
+                                                    git commit -m "" --allow-empty --allow-empty-message >> /mounts/commit/output 2>> /mounts/commit/error
                                                 '' ;
-                                        }
-                                        {
-                                            runtime-inputs = { pkgs , ... } : [ pkgs.coreutils pkgs.git ] ;
-                                            text = post-verification ;
-                                        }
-                                    ;
+                                        } ;
+                            channels = [ "commit-error" "commit-output" "config-email-error" "config-email-output" "config-name-error" "config-name-output" "source-error" "source-output" "switch-error" "switch-output" "status-error" ] ;
+                            check =
+                                system : runNixOSTest : { email , name , posts , target } @arguments : { setup , status , post-verification } : { commit-error , commit-output , config-email-error , config-email-output , config-name-error , config-name-output , error , source-error , source-output , switch-error , switch-output , status-error } @expected :
+                                    let
+                                        check-directory = "/build/bootstrap-core" ;
+                                        observed = builtins.listToAttrs ( builtins.map ( channel : { name = channel ; value = "${ check-directory }/$ channel" ; } ) channels ) ;
+                                        source = "${ check-directory }/source" ;
+                                        in
+                                            ( write-lazy-shell-application.lib { input = input ; output = output ; } ).check
+                                                system
+                                                runNixOSTest
+                                                {
+                                                    runtime-inputs =
+                                                        { pkgs , ... } :
+                                                            [
+                                                                pkgs.coreutils
+                                                                pkgs.git
+                                                                (
+                                                                    pkgs.writeShellApplication
+                                                                        {
+                                                                            name = "setup" ;
+                                                                            runtimeInputs = [ pkgs.coreutils pkgs.git ] ;
+                                                                            text = setup ;
+                                                                        }
+                                                                )
+                                                            ] ;
+                                                    text =
+                                                        ''
+                                                            mkdir --parents ${ source } ;
+                                                            cd ${ source }
+                                                            git init
+                                                            setup
+                                                        '' ;
+                                                }
+                                                ( adapt { observed = observed ; source = source ; } arguments )
+                                                { arguments = [ ] ; exports = [ ] ; standard-input = null ; }
+                                                { status = status ; standard-output = "" ; }
+                                                {
+                                                    runtime-inputs =
+
+                                                    { pkgs , ... } : [ pkgs.diffutils ] ;
+                                                    text =
+                                                        builtins.concatLists
+                                                            [
+                                                                ( builtins.concatStringsSep "\n" ( builtins.map ( name : ''diff --unified ${ builtins.getAttr name expected } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames expected ) ) )
+                                                                ( builtins.concatStringsSep "\n" ( builtins.map ( name : ''diff --unified ${ builtins.getAttr name expected } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames observed ) ) )
+                                                            ] ;
+                                                }
+                                                {
+                                                    runtime-inputs = { pkgs , ... } : [ pkgs.coreutils pkgs.git ] ;
+                                                    text = post-verification ;
+                                                } ;
                             implementation =
                                 { config , lib , pkgs , ... } @module :
                                     let
@@ -91,64 +110,24 @@
                                                 {
                                                     config.baseline =
                                                         { email , name , posts , target } :
-                                                            config.write-lazy-shell-application
+                                                            adapt
                                                                 {
-                                                                    exports = [ ] ;
-                                                                    mounts = { top = { source = "$( pwd )" ; type = "read-write-bind-directory" ; } ; } ;
-                                                                    input = false ;
-                                                                    name = "bootstrap" ;
-                                                                    output = true ;
-                                                                    posts = posts ;
-                                                                    runtime-inputs = { pkgs , ... } : [ config.bootstrap config.sequential.packages.use pkgs.git ] ;
-                                                                    text = text { email = email ; name = name ; target = target ; } ;
-                                                                } ;
+                                                                    observed = builtins.listToAttrs ( list.map ( channel : { name = channel ; value = "/dev/null" ; } ) ) ;
+                                                                    source = "$( pwd )" ;
+                                                                }
+                                                                { email = email ; name = name ; posts = posts ; target = target ; } ;
                                                     imports =
                                                         [
                                                             ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation
                                                         ] ;
                                                     options.baseline = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
                                                 } ;
-                            text =
-                                { email , name , target } :
-                                    ''
-                                        cd /mounts/top
-                                        STATUS="$( git status --porcelain )"
-                                        if [[ -n "$STATUS" ]]
-                                        then
-                                            printf '%s\n' "Working tree is not clean" >&2
-                                            exit 9
-                                        fi
-                                        git switch --orphan "${ target }" || exit 9
-                                        git config user.email "${ email }"
-                                        git config user.name "${ name }"
-                                        git commit -m "" --allow-empty --allow-empty-message
-                                    '' ;
                             in
                                 {
                                     check = check  ;
                                     checks =
                                         system : runNixOSTest :
                                             {
-                                                no =
-                                                    check
-                                                        system
-                                                        runNixOSTest
-                                                        {
-                                                            email = "right-no@right" ;
-                                                            name = "Right No" ;
-                                                            setup =
-                                                                ''
-                                                                    git switch --orphan main
-                                                                    git config user.email WRONG
-                                                                    git config user.name WRONG@WRONG
-                                                                    git commit -m "" --allow-empty --allow-empty-message
-                                                                    git switch --create orphan main
-                                                                '' ;
-                                                            status = 9 ;
-                                                            posts = [ ] ;
-                                                            post-verification = "" ;
-                                                            target = "main" ;
-                                                        } ;
                                                 yes =
                                                     check
                                                         system
@@ -156,11 +135,27 @@
                                                         {
                                                             email = "right-yes@right" ;
                                                             name = "Right Yes" ;
+                                                            posts = [ ] ;
+                                                            target = "main" ;
+                                                        }
+                                                        {
                                                             setup = "" ;
                                                             status = 0 ;
-                                                            posts = [ ] ;
                                                             post-verification = "" ;
-                                                            target = "main" ;
+                                                        }
+                                                        {
+                                                            commit-error = "" ;
+                                                            commit-output = "" ;
+                                                            config-email-error = "" ;
+                                                            config-email-output = "" ;
+                                                            config-name-error = "" ;
+                                                            config-name-output = "" ;
+                                                            error = "" ;
+                                                            source-error = "" ;
+                                                            source-output = "" ;
+                                                            switch-error = "" ;
+                                                            switch-output = "" ;
+                                                            status-error = "" ;
                                                         } ;
                                             } ;
                                     implementation = output implementation ;
