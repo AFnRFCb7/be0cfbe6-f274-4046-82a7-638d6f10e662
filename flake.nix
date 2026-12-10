@@ -106,8 +106,8 @@
                                                                                                     (
                                                                                                         builtins.concatLists
                                                                                                             [
-                                                                                                                ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames expected ) )
-                                                                                                                ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }'' ) ( builtins.attrNames observed ) )
+                                                                                                                ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames expected ) )
+                                                                                                                ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames observed ) )
                                                                                                             ]
                                                                                                     ) ;
                                                                                             }
