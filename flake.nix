@@ -50,6 +50,17 @@
                                                             git commit -m "" --allow-empty --allow-empty-message >> /mounts/channels/commit-output 2>> /mounts/channels/commit-error
                                                         '' ;
                                                 } ;
+                                        implementation =
+                                            { config , lib , pkgs , ... } :
+                                                {
+                                                    config.bootstrap = config.write-lazy-shell-application application ;
+                                                    imports =
+                                                        [
+                                                            # ( sequential.lib { input = input ; output = output ; } ).implementation
+                                                            ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation
+                                                        ] ;
+                                                    options.bootstrap = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
+                                                } ;
                                         in
                                             {
                                                 check =
@@ -87,7 +98,7 @@
                                                                     }
                                                                     ( application { email = "checker" ; name = "check" ; posts = posts ; target = "main" ; } )
                                                                     { arguments = [ ] ; exports = { } ; standard-input = null ; }
-                                                                    { status = status ; standard-output = "" ; }
+                                                                    { implementation = implementation ; status = status ; standard-output = "" ; }
                                                                     {
                                                                         runtime-inputs =
                                                                             { pkgs , ... } :
@@ -122,78 +133,68 @@
                                                                         runtime-inputs = { pkgs , ... } : [ pkgs.coreutils pkgs.git ] ;
                                                                         text = post-verification ;
                                                                     } ;
-                                                implementation =
-                                                    { config , lib , pkgs , ... } :
-                                                        {
-                                                            config.bootstrap = config.write-lazy-shell-application application ;
-                                                            imports =
-                                                                [
-                                                                    ( sequential.lib { input = input ; output = output ; } ).implementation
-                                                                    ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation
-                                                                ] ;
-                                                            options.bootstrap = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
-                                                        } ;
+                                                implementation = implementation ;
+                                            } ;
+                            channels = [ "commit-error" "commit-output" "config-email-error" "config-email-output" "config-name-error" "config-name-output" "source-error" "source-output" "switch-error" "switch-output" "status-error" ] ;
+                            check =
+                                let
+                                    a =
+                                        adapter
+                                            {
+                                                channels = builtins.map ( channel : { name = channel ; value = "${ check-directory }/channels/${ channel }" ; } ) channels ;
+                                                top = "${ check-directory }/top" ;
+                                            } ;
+                                    check-directory = "/build/check/bootstrap" ;
+                                    in a.check check-directory ;
+                            in
+                                {
+                                    check = check ;
+                                    checks =
+                                        system : runNixOSTest :
+                                            {
+                                                easy =
+                                                    check
+                                                        system
+                                                        runNixOSTest
+                                                            {
+                                                                posts = [ ] ;
+                                                                post-verification = "" ;
+                                                                redaction = "6968338867292686" ;
+                                                                setup = "" ;
+                                                                status = 0 ;
+                                                            }
+                                                            {
+                                                                commit-error = "" ;
+                                                                commit-output =
+                                                                    let
+                                                                        space = " " ;
+                                                                        in
+                                                                            ''
+                                                                               [main (root-commit) 6968338867292686]${ space }
+                                                                            '' ;
+                                                                config-email-error = "" ;
+                                                                config-email-output = "" ;
+                                                                config-name-error = "" ;
+                                                                config-name-output = "" ;
+                                                                source-error = "" ;
+                                                                source-output = "" ;
+                                                                switch-error =
+                                                                    ''
+                                                                        Switched to a new branch 'main'
+                                                                    '' ;
+                                                                switch-output = "" ;
+                                                                status-error = "" ;
+                                                            } ;
+                                            } ;
+                                    implementation =
+                                        let
+                                            a =
+                                                adapter
+                                                    {
+                                                        channels = builtins.map ( channel : { name = channel ; value = "/dev/null" ; } ) channels ;
+                                                        top = "$( pwd )" ;
                                                     } ;
-                                channels = [ "commit-error" "commit-output" "config-email-error" "config-email-output" "config-name-error" "config-name-output" "source-error" "source-output" "switch-error" "switch-output" "status-error" ] ;
-                                check =
-                                    let
-                                        a =
-                                            adapter
-                                                {
-                                                    channels = builtins.map ( channel : { name = channel ; value = "${ check-directory }/channels/${ channel }" ; } ) channels ;
-                                                    top = "${ check-directory }/top" ;
-                                                } ;
-                                        check-directory = "/build/check/bootstrap" ;
-                                        in a.check check-directory ;
-                                in
-                                    {
-                                        check = check ;
-                                        checks =
-                                            system : runNixOSTest :
-                                                {
-                                                    easy =
-                                                        check
-                                                            system
-                                                            runNixOSTest
-                                                                {
-                                                                    posts = [ ] ;
-                                                                    post-verification = "" ;
-                                                                    redaction = "6968338867292686" ;
-                                                                    setup = "" ;
-                                                                    status = 0 ;
-                                                                }
-                                                                {
-                                                                    commit-error = "" ;
-                                                                    commit-output =
-                                                                        let
-                                                                            space = " " ;
-                                                                            in
-                                                                                ''
-                                                                                   [main (root-commit) 6968338867292686]${ space }
-                                                                                '' ;
-                                                                    config-email-error = "" ;
-                                                                    config-email-output = "" ;
-                                                                    config-name-error = "" ;
-                                                                    config-name-output = "" ;
-                                                                    source-error = "" ;
-                                                                    source-output = "" ;
-                                                                    switch-error =
-                                                                        ''
-                                                                            Switched to a new branch 'main'
-                                                                        '' ;
-                                                                    switch-output = "" ;
-                                                                    status-error = "" ;
-                                                                } ;
-                                                } ;
-                                        implementation =
-                                            let
-                                                a =
-                                                    adapter
-                                                        {
-                                                            channels = builtins.map ( channel : { name = channel ; value = "/dev/null" ; } ) channels ;
-                                                            top = "$( pwd )" ;
-                                                        } ;
-                                                in a.implementation ;
-                                    } ;
+                                            in a.implementation ;
+                                } ;
             } ;
 }
