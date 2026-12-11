@@ -53,7 +53,7 @@
                                         in
                                             {
                                                 check =
-                                                    check-directory : system : runNixOSTest : { posts , post-verification , setup , status } : { commit-error , commit-output , config-email-error , config-email-output , config-name-error , config-name-output , source-error , source-output , switch-error , switch-output , status-error } @expected :
+                                                    check-directory : system : runNixOSTest : { posts , post-verification , redaction , setup , status } : { commit-error , commit-output , config-email-error , config-email-output , config-name-error , config-name-output , source-error , source-output , switch-error , switch-output , status-error } @expected :
                                                         let
                                                             checker = write-lazy-shell-application.lib { input = input ; output = output ; } ;
                                                             observed = builtins.listToAttrs channels ;
@@ -104,7 +104,7 @@
                                                                                                         (
                                                                                                             builtins.concatLists
                                                                                                                 [
-                                                                                                                    ( builtins.map ( name : ''sed -e "s#$1#6968338867292686#" ${ builtins.getAttr name observed } > ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames expected ) )
+                                                                                                                    ( builtins.map ( name : ''sed -e "s#$1#${ redaction }#" ${ builtins.getAttr name observed } > ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames expected ) )
                                                                                                                     ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames expected ) )
                                                                                                                     ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames observed ) )
                                                                                                                 ]
@@ -158,6 +158,7 @@
                                                                 {
                                                                     posts = [ ] ;
                                                                     post-verification = "" ;
+                                                                    redaction = "6968338867292686" ;
                                                                     setup = "" ;
                                                                     status = 0 ;
                                                                 }
