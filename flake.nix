@@ -47,7 +47,7 @@
                                                             git switch --orphan "${ target }" >> /mounts/channels/switch-output 2>> /mounts/channels/switch-error
                                                             git config user.email "${ email }" >> /mounts/channels/config-email-output 2>> /mounts/channels/config-email-error
                                                             git config user.name "${ name }" >> /mounts/channels/config-name-output 2>> /mounts/channels/config-name-error
-                                                            git commit -m "" --allow-empty --allow-empty-message >> /mounts/trash 2>> /mounts/channels/commit-error
+                                                            git commit -m "" --allow-empty --allow-empty-message >> /mounts/channels/commit-output 2>> /mounts/channels/commit-error
                                                         '' ;
                                                 } ;
                                         in
@@ -92,43 +92,30 @@
                                                                         runtime-inputs =
                                                                             { pkgs , ... } :
                                                                                 [
-                                                                                    pkgs.coreutils
                                                                                     pkgs.git
-                                                                                    pkgs.gnused
                                                                                     (
                                                                                         pkgs.writeShellApplication
                                                                                             {
                                                                                                 name = "diff" ;
-                                                                                                runtimeInputs = [ pkgs.diffutils ] ;
+                                                                                                runtimeInputs = [ pkgs.coreutils pkgs.gnused pkgs.diffutils ] ;
                                                                                                 text =
-                                                                                                builtins.concatStringsSep
-                                                                                                    "\n"
-                                                                                                    (
-                                                                                                        builtins.concatLists
-                                                                                                            [
-                                                                                                                ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames expected ) )
-                                                                                                                ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames observed ) )
-                                                                                                            ]
-                                                                                                    ) ;
+                                                                                                    builtins.concatStringsSep
+                                                                                                        "\n"
+                                                                                                        (
+                                                                                                            builtins.concatLists
+                                                                                                                [
+                                                                                                                    ( builtins.map ( name : ''sed -e "s#$1#6968338867292686#" ${ builtins.getAttr name observed } > ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames expected ) )
+                                                                                                                    ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames expected ) )
+                                                                                                                    ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames observed ) )
+                                                                                                                ]
+                                                                                                        ) ;
                                                                                             }
                                                                                     )
                                                                                 ] ;
                                                                         text =
                                                                             ''
-                                                                                cat ${ observed.commit-error } > ${ observed.commit-error }.redacted
                                                                                 COMMIT_HASH="$( git -C ${ source } rev-parse --short HEAD )"
-                                                                                sed "s#$COMMIT_HASH#6968338867292686#" "${ observed.commit-output }" > ${ observed.commit-output }.redacted
-                                                                                cat ${ observed.commit-output } > ${ observed.commit-output }.redacted
-                                                                                cat ${ observed.config-email-error } > ${ observed.config-email-error }.redacted
-                                                                                cat ${ observed.config-email-output } > ${ observed.config-email-output }.redacted
-                                                                                cat ${ observed.config-name-error } > ${ observed.config-name-error }.redacted
-                                                                                cat ${ observed.config-name-output } > ${ observed.config-name-output }.redacted
-                                                                                cat ${ observed.source-error } > ${ observed.source-error }.redacted
-                                                                                cat ${ observed.source-output } > ${ observed.source-output }.redacted
-                                                                                cat ${ observed.switch-error } > ${ observed.switch-error }.redacted
-                                                                                cat ${ observed.switch-output } > ${ observed.switch-output }.redacted
-                                                                                cat ${ observed.status-error } > ${ observed.status-error }.redacted
-                                                                                diff
+                                                                                diff "$COMMIT_HASH"
                                                                             '' ;
                                                                     }
                                                                     {
@@ -176,7 +163,13 @@
                                                                 }
                                                                 {
                                                                     commit-error = "" ;
-                                                                    commit-output = "" ;
+                                                                    commit-output =
+                                                                        let
+                                                                            space = " " ;
+                                                                            in
+                                                                                ''
+                                                                                   [main (root-commit) 6968338867292686]${ space }
+                                                                                '' ;
                                                                     config-email-error = "" ;
                                                                     config-email-output = "" ;
                                                                     config-name-error = "" ;
