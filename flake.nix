@@ -1,11 +1,7 @@
 {
-    inputs =
-        {
-            sequential.url = "github:AFnRFCb7/404a4e0b-3126-4dcc-a59b-5590bc5917f6" ;
-            write-lazy-shell-application.url = "github:AFnRFCb7/75785aa4-b09d-4224-92b3-f4ac9616efa2" ;
-        } ;
+    inputs = { write-lazy-shell-application.url = "github:AFnRFCb7/75785aa4-b09d-4224-92b3-f4ac9616efa2" ; } ;
     outputs =
-        { self , sequential , write-lazy-shell-application } :
+        { self , write-lazy-shell-application } :
             {
                 lib =
                     { input ? x : x , output ? x : x } :
@@ -54,11 +50,7 @@
                                             { config , lib , pkgs , ... } :
                                                 {
                                                     config.bootstrap = config.write-lazy-shell-application application ;
-                                                    imports =
-                                                        [
-                                                            # ( sequential.lib { input = input ; output = output ; } ).implementation
-                                                            ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation
-                                                        ] ;
+                                                    imports = [ ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation ] ;
                                                     options.bootstrap = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
                                                 } ;
                                         in
