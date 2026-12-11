@@ -54,11 +54,7 @@
                                             { config , lib , pkgs , ... } :
                                                 {
                                                     config.bootstrap = config.write-lazy-shell-application application ;
-                                                    imports =
-                                                        [
-                                                            ( sequential.lib { input = input ; output = output ; } ).implementation
-                                                            ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation
-                                                        ] ;
+                                                    imports = [ ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation ] ;
                                                     options.bootstrap = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
                                                 } ;
                                         in
@@ -98,7 +94,7 @@
                                                                     }
                                                                     ( application { email = "checker" ; name = "check" ; posts = posts ; target = "main" ; } )
                                                                     { arguments = [ ] ; exports = { } ; standard-input = null ; }
-                                                                    { imports = [ ] ; status = status ; standard-output = "" ; }
+                                                                    { implementation = implementation ; status = status ; standard-output = "" ; }
                                                                     {
                                                                         runtime-inputs =
                                                                             { pkgs , ... } :
