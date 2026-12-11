@@ -98,7 +98,7 @@
                                                                     }
                                                                     ( application { email = "checker" ; name = "check" ; posts = posts ; target = "main" ; } )
                                                                     { arguments = [ ] ; exports = { } ; standard-input = null ; }
-                                                                    { imports = [ implementation ] ; status = status ; standard-output = "" ; }
+                                                                    { imports = [ ] ; status = status ; standard-output = "" ; }
                                                                     {
                                                                         runtime-inputs =
                                                                             { pkgs , ... } :
