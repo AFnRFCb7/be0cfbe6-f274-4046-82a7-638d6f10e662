@@ -41,11 +41,11 @@
         "sequential": "sequential_2"
       },
       "locked": {
-        "lastModified": 1797087550,
-        "narHash": "sha256-mynzoQ2kZp/7RhEkb6Y4RZLPrTY4Q5eqjFctWq6CRNU=",
+        "lastModified": 1797119171,
+        "narHash": "sha256-rImWvFESdb/OVeWNI06FFqwYuHSv1KoPl4mwPJUWxPE=",
         "owner": "AFnRFCb7",
         "repo": "75785aa4-b09d-4224-92b3-f4ac9616efa2",
-        "rev": "269fda966827f8fef315a9c3509507feebffb6fc",
+        "rev": "b0023df787b8705056b48f8ecf2cef19cc806656",
         "type": "github"
       },
       "original": {
