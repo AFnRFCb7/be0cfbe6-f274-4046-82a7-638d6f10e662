@@ -53,7 +53,7 @@
                                         implementation =
                                             { config , lib , pkgs , ... } :
                                                 {
-                                                    config.bootstrap = config.write-lazy-shell-application application ;
+                                                    config.bootstrap = { email , name , posts , target } : config.write-lazy-shell-application ( application { email = email ; name = name ; posts = posts ; target = target ; } ) ;
                                                     imports = [ ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation ] ;
                                                     options.bootstrap = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
                                                 } ;
