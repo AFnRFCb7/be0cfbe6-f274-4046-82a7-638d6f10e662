@@ -55,6 +55,7 @@
                                                 {
                                                     config.bootstrap = { email , name , posts , target } : config.write-lazy-shell-application ( application { email = email ; name = name ; posts = posts ; target = target ; } ) ;
                                                     imports = [ ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation ] ;
+                                                    key = "2428759554684585" ;
                                                     options.bootstrap = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
                                                 } ;
                                         in
