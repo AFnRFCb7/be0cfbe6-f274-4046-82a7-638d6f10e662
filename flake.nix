@@ -76,6 +76,7 @@
                                                                                 [
                                                                                     pkgs.coreutils
                                                                                     pkgs.git
+                                                                                    pkgs.gnugrep
                                                                                     (
                                                                                         pkgs.writeShellApplication
                                                                                             {
@@ -100,6 +101,7 @@
                                                                         runtime-inputs =
                                                                             { pkgs , ... } :
                                                                                 [
+                                                                                    pkgs.findutils
                                                                                     pkgs.git
                                                                                     (
                                                                                         pkgs.writeShellApplication
@@ -124,6 +126,17 @@
                                                                             ''
                                                                                 COMMIT_HASH="$( git -C ${ source } rev-parse --short HEAD )"
                                                                                 diff "$COMMIT_HASH"
+                                                                                find ${ check-directory }/top -mindepth 1 -maxdepth 1 -not -path '${ check-directory }/top/.git' | while read -r FILE
+                                                                                do
+                                                                                    echo "Found file outside .git $FILE" >&2
+                                                                                    exit 9
+                                                                                done
+                                                                                COMMIT_MESSAGE="$( git -C ${ check-directory }/top log -1 --format=%B )"
+                                                                                if [[ -n "$COMMIT_MESSAGE" ]]
+                                                                                then
+                                                                                    echo "Commit message is not empty: $COMMIT_MESSAGE" >&2
+                                                                                    exit 9
+                                                                                fi
                                                                             '' ;
                                                                     }
                                                                     {
