@@ -14,10 +14,11 @@
                                 { channels , top } :
                                     let
                                         application =
-                                            { email , name , posts , target } :
+                                            { email , meta , name , posts , target } :
                                                 {
                                                     channels = channels ;
                                                     exports = [ ] ;
+                                                    meta = meta ;
                                                     mounts =
                                                         {
                                                             top = { source = top ; type = "read-write-bind-directory" ; } ;
@@ -45,7 +46,7 @@
                                         implementation =
                                             { config , lib , pkgs , ... } :
                                                 {
-                                                    config.bootstrap = { email , name , posts , target } : config.write-lazy-shell-application ( application { channels = channels ; email = email ; name = name ; posts = posts ; target = target ; } ) ;
+                                                    config.bootstrap = { email , meta , name , posts , target } : config.write-lazy-shell-application ( application { channels = channels ; email = email ; meta = meta ; name = name ; posts = posts ; target = target ; } ) ;
                                                     imports = [ ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation ] ;
                                                     key = "2428759554684585" ;
                                                     options.bootstrap = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
@@ -87,7 +88,7 @@
                                                                                 setup
                                                                             '' ;
                                                                     }
-                                                                    ( application { email = "checker" ; name = "check" ; posts = posts ; target = "main" ; } )
+                                                                    ( application { email = "checker" ; meta = { } ; name = "check" ; posts = posts ; target = "main" ; } )
                                                                     { arguments = [ ] ; exports = { } ; standard-input = null ; }
                                                                     { implementation = implementation ; status = status ; }
                                                                     {
@@ -178,7 +179,16 @@
                                             a =
                                                 adapter
                                                     {
-                                                        channels = builtins.map ( channel : { name = channel ; value = "/dev/null" ; } ) channels ;
+                                                        channels =
+                                                            [
+                                                                { name = "commit" ; }
+                                                                { name = "config-email" ; }
+                                                                { name = "config-name" ; }
+                                                                { name = "release" ; standard-output = false ; }
+                                                                { name = "source" ; }
+                                                                { name = "switch" ; }
+                                                                { name = "status" ; }
+                                                            ] ;
                                                         top = "$( pwd )" ;
                                                     } ;
                                             in a.implementation ;
