@@ -16,6 +16,7 @@
                                         application =
                                             { email , name , posts , target } :
                                                 {
+                                                    channels = [ "status-error" "switch-output" "switch-error" "config-email-error" "config-email-output" "config-name-output" "config-name-error" "commit-output" "commit-error" ] ;
                                                     exports = [ ] ;
                                                     mounts =
                                                         builtins.listToAttrs
@@ -26,7 +27,6 @@
                                                                         [
                                                                             { name = "standard-error" ; value = { source = "2" ; type = "pipe" ; } ; }
                                                                             { name = "top" ; value = { source = top ; type = "read-write-bind-directory" ; } ; }
-                                                                            { name = "trash" ; value = { source = null ; type = "temporary-file" ; } ; }
                                                                         ]
                                                                     ]
                                                             ) ;
@@ -38,22 +38,22 @@
                                                     text =
                                                         ''
                                                             cd /mounts/top
-                                                            STATUS="$( git status --porcelain 2>> /mounts/channels/status-error )"
+                                                            STATUS="$( git status --porcelain 2>> /channels/status-error )"
                                                             if [[ -n "$STATUS" ]]
                                                             then
                                                                 printf '%s\n' "Working tree is not clean" >> /mounts/standard-error
                                                                 exit 9
                                                             fi
-                                                            git switch --orphan "${ target }" >> /mounts/channels/switch-output 2>> /mounts/channels/switch-error
-                                                            git config user.email "${ email }" >> /mounts/channels/config-email-output 2>> /mounts/channels/config-email-error
-                                                            git config user.name "${ name }" >> /mounts/channels/config-name-output 2>> /mounts/channels/config-name-error
-                                                            git commit -m "" --allow-empty --allow-empty-message >> /mounts/channels/commit-output 2>> /mounts/channels/commit-error
+                                                            git switch --orphan "${ target }" >> /channels/switch-output 2>> /channels/switch-error
+                                                            git config user.email "${ email }" >> /channels/config-email-output 2>> /channels/config-email-error
+                                                            git config user.name "${ name }" >> /channels/config-name-output 2>> /channels/config-name-error
+                                                            git commit -m "" --allow-empty --allow-empty-message >> /channels/commit-output 2>> /channels/commit-error
                                                         '' ;
                                                 } ;
                                         implementation =
                                             { config , lib , pkgs , ... } :
                                                 {
-                                                    config.bootstrap = { email , name , posts , target } : config.write-lazy-shell-application ( application { email = email ; name = name ; posts = posts ; target = target ; } ) ;
+                                                    config.bootstrap = { email , name , posts , target } : config.write-lazy-shell-application ( application { channels = channels ; email = email ; name = name ; posts = posts ; target = target ; } ) ;
                                                     imports = [ ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation ] ;
                                                     key = "2428759554684585" ;
                                                     options.bootstrap = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
@@ -61,7 +61,7 @@
                                         in
                                             {
                                                 check =
-                                                    check-directory : system : runNixOSTest : { posts , post-verification , redaction , setup , status } : { commit-error , commit-output , config-email-error , config-email-output , config-name-error , config-name-output , source-error , source-output , switch-error , switch-output , status-error } @expected :
+                                                    check-directory : system : runNixOSTest : { posts , post-verification , redaction , setup , status } :
                                                         let
                                                             checker = write-lazy-shell-application.lib { input = input ; output = output ; } ;
                                                             observed = builtins.listToAttrs channels ;
@@ -96,36 +96,37 @@
                                                                     }
                                                                     ( application { email = "checker" ; name = "check" ; posts = posts ; target = "main" ; } )
                                                                     { arguments = [ ] ; exports = { } ; standard-input = null ; }
-                                                                    { implementation = implementation ; status = status ; standard-output = "" ; }
+                                                                    { implementation = implementation ; status = status ; }
                                                                     {
-                                                                        runtime-inputs =
-                                                                            { pkgs , ... } :
-                                                                                [
-                                                                                    pkgs.findutils
-                                                                                    pkgs.git
-                                                                                    (
-                                                                                        pkgs.writeShellApplication
-                                                                                            {
-                                                                                                name = "diff" ;
-                                                                                                runtimeInputs = [ pkgs.coreutils pkgs.gnused pkgs.diffutils ] ;
-                                                                                                text =
-                                                                                                    builtins.concatStringsSep
-                                                                                                        "\n"
-                                                                                                        (
-                                                                                                            builtins.concatLists
-                                                                                                                [
-                                                                                                                    ( builtins.map ( name : ''sed -e "s#$1#${ redaction }#" ${ builtins.getAttr name observed } > ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames expected ) )
-                                                                                                                    ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames expected ) )
-                                                                                                                    ( builtins.map ( name : ''diff --unified=3 ${ builtins.toFile "expected.${ name }" ( builtins.getAttr name expected ) } ${ builtins.getAttr name observed }.redacted'' ) ( builtins.attrNames observed ) )
-                                                                                                                ]
-                                                                                                        ) ;
-                                                                                            }
-                                                                                    )
-                                                                                ] ;
+                                                                        expected =
+                                                                            {
+                                                                                commit-output =
+                                                                                    let
+                                                                                        space = " " ;
+                                                                                        in
+                                                                                            ''
+                                                                                               [main (root-commit) 6968338867292686]${ space }
+                                                                                            '' ;
+                                                                                switch-error =
+                                                                                    ''
+                                                                                        Switched to a new branch 'main'
+                                                                                    '' ;
+                                                                            } ;
+                                                                        normalization =
+                                                                            {
+                                                                                commit-output =
+                                                                                    {
+                                                                                        runtime-inputs = { pkgs , ... } : [ pkgs.git pkgs.gnused ];
+                                                                                        text =
+                                                                                            ''
+                                                                                                HASH="$(git -C "$HOST_DIRECTORY" rev-parse --short HEAD)"
+                                                                                                sed -e "s#$HASH#COMMIT_HASH#" -e "s# $/##" "$1"
+                                                                                            '' ;
+                                                                                    };
+                                                                            } ;
+                                                                        runtime-inputs = { pkgs , ... } : [ pkgs.findutils pkgs.git ] ;
                                                                         text =
                                                                             ''
-                                                                                COMMIT_HASH="$( git -C ${ source } rev-parse --short HEAD )"
-                                                                                diff "$COMMIT_HASH"
                                                                                 find ${ check-directory }/top -mindepth 1 -maxdepth 1 -not -path '${ check-directory }/top/.git' | while read -r FILE
                                                                                 do
                                                                                     echo "Found file outside .git $FILE" >&2
@@ -167,33 +168,11 @@
                                                         system
                                                         runNixOSTest
                                                             {
-                                                                posts = [ ] ;
+                                                                posts = [ { runtime-inputs = { pkgs , ... } : [ pkgs.coreutils ] ; text = "true" ; } ] ;
                                                                 post-verification = "" ;
                                                                 redaction = "6968338867292686" ;
                                                                 setup = "" ;
                                                                 status = 0 ;
-                                                            }
-                                                            {
-                                                                commit-error = "" ;
-                                                                commit-output =
-                                                                    let
-                                                                        space = " " ;
-                                                                        in
-                                                                            ''
-                                                                               [main (root-commit) 6968338867292686]${ space }
-                                                                            '' ;
-                                                                config-email-error = "" ;
-                                                                config-email-output = "" ;
-                                                                config-name-error = "" ;
-                                                                config-name-output = "" ;
-                                                                source-error = "" ;
-                                                                source-output = "" ;
-                                                                switch-error =
-                                                                    ''
-                                                                        Switched to a new branch 'main'
-                                                                    '' ;
-                                                                switch-output = "" ;
-                                                                status-error = "" ;
                                                             } ;
                                             } ;
                                     implementation =
