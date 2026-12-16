@@ -14,18 +14,19 @@
                                 { channels , top } :
                                     let
                                         application =
-                                            { email , meta , name , posts , target } :
+                                            { email , meta , name , passthru , posts , target } :
                                                 {
                                                     channels = channels ;
                                                     exports = [ ] ;
+                                                    input = false ;
                                                     meta = meta ;
                                                     mounts =
                                                         {
                                                             top = { source = top ; type = "read-write-bind-directory" ; } ;
                                                         } ;
-                                                    input = false ;
                                                     name = "bootstrap" ;
                                                     output = false ;
+                                                    passthru = passthru ;
                                                     posts = posts ;
                                                     runtime-environment = { ... } : { EMAIL = email ; NAME = name ; TARGET = target ; } ;
                                                     runtime-inputs = { config , pkgs , ... } : [ config.sequential.packages.use pkgs.git ] ;
@@ -47,7 +48,7 @@
                                         implementation =
                                             { config , lib , pkgs , ... } :
                                                 {
-                                                    config.bootstrap = { email , meta , name , posts , target } : config.write-lazy-shell-application ( application { channels = channels ; email = email ; meta = meta ; name = name ; posts = posts ; target = target ; } ) ;
+                                                    config.bootstrap = { email , meta , name , passthru , posts , target } : config.write-lazy-shell-application ( application { channels = channels ; email = email ; meta = meta ; name = name ; passthru = passthru ; posts = posts ; target = target ; } ) ;
                                                     imports = [ ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation ] ;
                                                     key = "2428759554684585" ;
                                                     options.bootstrap = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
@@ -89,7 +90,7 @@
                                                                                 setup
                                                                             '' ;
                                                                     }
-                                                                    ( application { email = "checker" ; meta = { ... } : { } ; name = "check" ; posts = posts ; target = "main" ; } )
+                                                                    ( application { email = "checker@checker" ; meta = { ... } : { } ; name = "checker" ; passthru = { ... } : { } ; posts = posts ; target = "main" ; } )
                                                                     { arguments = [ ] ; exports = { } ; standard-input = null ; }
                                                                     { implementation = implementation ; status = status ; }
                                                                     {
