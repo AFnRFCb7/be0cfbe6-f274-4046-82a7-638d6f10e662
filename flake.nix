@@ -27,6 +27,7 @@
                                                     name = "bootstrap" ;
                                                     output = false ;
                                                     posts = posts ;
+                                                    runtime-environment = { ... } : { EMAIL = email ; NAME = name ; TARGET = target ; } ;
                                                     runtime-inputs = { config , pkgs , ... } : [ config.sequential.packages.use pkgs.git ] ;
                                                     text =
                                                         ''
@@ -37,9 +38,9 @@
                                                                 printf '%s\n' "Working tree is not clean" >> /channels/release/standard-output
                                                                 exit 9
                                                             fi
-                                                            git switch --orphan "${ target }" >> /channels/switch/standard-output 2>> /channels/switch/standard-error
-                                                            git config user.email "${ email }" >> /channels/config-email/standard-output 2>> /channels/config-email/standard-error
-                                                            git config user.name "${ name }" >> /channels/config-name/standard-output 2>> /channels/config-name/standard-error
+                                                            git switch --orphan "$TARGET" >> /channels/switch/standard-output 2>> /channels/switch/standard-error
+                                                            git config user.email "$EMAIL" >> /channels/config-email/standard-output 2>> /channels/config-email/standard-error
+                                                            git config user.name "$NAME" >> /channels/config-name/standard-output 2>> /channels/config-name/standard-error
                                                             git commit -m "" --allow-empty --allow-empty-message >> /channels/commit/standard-output 2>> /channels/commit/standard-error
                                                         '' ;
                                                 } ;
