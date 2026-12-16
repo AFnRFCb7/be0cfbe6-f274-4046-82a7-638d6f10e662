@@ -16,20 +16,12 @@
                                         application =
                                             { email , name , posts , target } :
                                                 {
-                                                    channels = [ "status-error" "switch-output" "switch-error" "config-email-error" "config-email-output" "config-name-output" "config-name-error" "commit-output" "commit-error" ] ;
+                                                    channels = channels ;
                                                     exports = [ ] ;
                                                     mounts =
-                                                        builtins.listToAttrs
-                                                            (
-                                                                builtins.concatLists
-                                                                    [
-                                                                        ( builtins.map ( { name , value } : { name = "channels/${ name }" ; value = { source = value ; type = "read-write-bind-file" ; } ; } ) channels )
-                                                                        [
-                                                                            { name = "standard-error" ; value = { source = "2" ; type = "pipe" ; } ; }
-                                                                            { name = "top" ; value = { source = top ; type = "read-write-bind-directory" ; } ; }
-                                                                        ]
-                                                                    ]
-                                                            ) ;
+                                                        {
+                                                            top = { source = top ; type = "read-write-bind-directory" ; } ;
+                                                        } ;
                                                     input = false ;
                                                     name = "bootstrap" ;
                                                     output = false ;
@@ -38,16 +30,16 @@
                                                     text =
                                                         ''
                                                             cd /mounts/top
-                                                            STATUS="$( git status --porcelain 2>> /channels/status-error )"
+                                                            STATUS="$( git status --porcelain 2>> /channels/status/standard-error )"
                                                             if [[ -n "$STATUS" ]]
                                                             then
-                                                                printf '%s\n' "Working tree is not clean" >> /mounts/standard-error
+                                                                printf '%s\n' "Working tree is not clean" >> /channels/release/standard-output
                                                                 exit 9
                                                             fi
-                                                            git switch --orphan "${ target }" >> /channels/switch-output 2>> /channels/switch-error
-                                                            git config user.email "${ email }" >> /channels/config-email-output 2>> /channels/config-email-error
-                                                            git config user.name "${ name }" >> /channels/config-name-output 2>> /channels/config-name-error
-                                                            git commit -m "" --allow-empty --allow-empty-message >> /channels/commit-output 2>> /channels/commit-error
+                                                            git switch --orphan "${ target }" >> /channels/switch/standard-output 2>> /channels/switch/standard-error
+                                                            git config user.email "${ email }" >> /channels/config-email/standard-output 2>> /channels/config-email/standard-error
+                                                            git config user.name "${ name }" >> /channels/config-name/standard-output 2>> /channels/config-name/standard-error
+                                                            git commit -m "" --allow-empty --allow-empty-message >> /channels/commit/standard-output 2>> /channels/commit/standard-error
                                                         '' ;
                                                 } ;
                                         implementation =
@@ -64,6 +56,7 @@
                                                     check-directory : system : runNixOSTest : { posts , post-verification , redaction , setup , status } :
                                                         let
                                                             checker = write-lazy-shell-application.lib { input = input ; output = output ; } ;
+                                                            commit-hash-redaction = "8571121975824821" ;
                                                             observed = builtins.listToAttrs channels ;
                                                             source = "${ check-directory }/top" ;
                                                             in
@@ -100,30 +93,35 @@
                                                                     {
                                                                         expected =
                                                                             {
-                                                                                commit-output =
-                                                                                    let
-                                                                                        space = " " ;
-                                                                                        in
-                                                                                            ''
-                                                                                               [main (root-commit) 6968338867292686]${ space }
-                                                                                            '' ;
-                                                                                switch-error =
+                                                                                commit =
                                                                                     ''
-                                                                                        Switched to a new branch 'main'
+                                                                                       [main (root-commit) ${ commit-hash-redaction }]
                                                                                     '' ;
                                                                             } ;
                                                                         normalization =
                                                                             {
-                                                                                commit-output =
+                                                                                commit =
                                                                                     {
                                                                                         runtime-inputs = { pkgs , ... } : [ pkgs.git pkgs.gnused ];
                                                                                         text =
                                                                                             ''
-                                                                                                HASH="$(git -C "$HOST_DIRECTORY" rev-parse --short HEAD)"
-                                                                                                sed -e "s#$HASH#COMMIT_HASH#" -e "s# $/##" "$1"
+                                                                                                HASH="$(git -C ${ check-directory }/top rev-parse --short HEAD)"
+                                                                                                sed -e "s#$HASH#${ commit-hash-redaction }#" -e 's# $##' "$1"
                                                                                             '' ;
-                                                                                    };
+                                                                                    } ;
                                                                             } ;
+                                                                    }
+                                                                    {
+                                                                        expected =
+                                                                            {
+                                                                                switch =
+                                                                                    ''
+                                                                                        Switched to a new branch 'main'
+                                                                                    '' ;
+                                                                            } ;
+                                                                        normalization = { } ;
+                                                                    }
+                                                                    {
                                                                         runtime-inputs = { pkgs , ... } : [ pkgs.findutils pkgs.git ] ;
                                                                         text =
                                                                             ''
@@ -146,13 +144,13 @@
                                                                     } ;
                                                 implementation = implementation ;
                                             } ;
-                            channels = [ "commit-error" "commit-output" "config-email-error" "config-email-output" "config-name-error" "config-name-output" "source-error" "source-output" "switch-error" "switch-output" "status-error" ] ;
+                            channels = [ "commit" "config-email" "config-name" "release" "source" "switch" "status" ] ;
                             check =
                                 let
                                     a =
                                         adapter
                                             {
-                                                channels = builtins.map ( channel : { name = channel ; value = "${ check-directory }/channels/${ channel }" ; } ) channels ;
+                                                channels = channels ;
                                                 top = "${ check-directory }/top" ;
                                             } ;
                                     check-directory = "/build/check/bootstrap" ;
