@@ -89,7 +89,7 @@
                                                                                 setup
                                                                             '' ;
                                                                     }
-                                                                    ( application { email = "checker" ; meta = { } ; name = "check" ; posts = posts ; target = "main" ; } )
+                                                                    ( application { email = "checker" ; meta = { ... } : { } ; name = "check" ; posts = posts ; target = "main" ; } )
                                                                     { arguments = [ ] ; exports = { } ; standard-input = null ; }
                                                                     { implementation = implementation ; status = status ; }
                                                                     {
