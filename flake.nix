@@ -48,7 +48,7 @@
                                         implementation =
                                             { config , lib , pkgs , ... } :
                                                 {
-                                                    config.bootstrap = { email , meta , name , passthru , posts , target } : config.write-lazy-shell-application ( application { channels = channels ; email = email ; meta = meta ; name = name ; passthru = passthru ; posts = posts ; target = target ; } ) ;
+                                                    config.bootstrap = { email , meta , name , passthru , posts , target } : config.write-lazy-shell-application ( application { email = email ; meta = meta ; name = name ; passthru = passthru ; posts = posts ; target = target ; } ) ;
                                                     imports = [ ( write-lazy-shell-application.lib { input = input ; output = output ; } ).implementation ] ;
                                                     key = "2428759554684585" ;
                                                     options.bootstrap = lib.mkOption { type = lib.types.functionTo lib.types.package ; } ;
@@ -186,7 +186,7 @@
                                                                 { name = "commit" ; }
                                                                 { name = "config-email" ; }
                                                                 { name = "config-name" ; }
-                                                                { name = "release" ; standard-output = true ; }
+                                                                { name = "release" ; standard-output = false ; }
                                                                 { name = "source" ; }
                                                                 { name = "switch" ; }
                                                                 { name = "status" ; }
