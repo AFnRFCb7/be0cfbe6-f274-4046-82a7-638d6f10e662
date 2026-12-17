@@ -186,7 +186,7 @@
                                                                 { name = "commit" ; }
                                                                 { name = "config-email" ; }
                                                                 { name = "config-name" ; }
-                                                                { name = "release" ; standard-output = false ; }
+                                                                { name = "release" ; standard-output = true ; }
                                                                 { name = "source" ; }
                                                                 { name = "switch" ; }
                                                                 { name = "status" ; }
